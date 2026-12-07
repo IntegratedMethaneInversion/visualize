@@ -10,6 +10,7 @@ import {
   ErrorBar,
   Cell,
   ReferenceArea,
+  Text,
 }                                  from 'recharts';
 import { useDatasetContext }        from '../context/DatasetContext';
 import { useEmissionData }          from '../hooks/useEmissionData';
@@ -53,8 +54,8 @@ function resolveBarSectors(labels, barSectors) {
   const indexByKey = new Map(labels.map((key, i) => [key, i]));
   return barSectors
     .filter(({ key }) => indexByKey.has(key))
-    .map(({ key, label, includes, containsNatural }) => ({
-      key, label, includes, containsNatural, i: indexByKey.get(key),
+    .map(({ key, label, includes, containsNatural, bold }) => ({
+      key, label, includes, containsNatural, bold, i: indexByKey.get(key),
     }));
 }
 
@@ -64,11 +65,12 @@ function resolveBarSectors(labels, barSectors) {
 // branches below, which differ only in which data-building functions
 // produced `data`/`bottomUpData`.
 function buildSectorRows(resolvedSectors, data, bottomUpData, { showUncertainty, showBottomUp, convert }) {
-  return resolvedSectors.map(({ label, includes, containsNatural, i }) => ({
+  return resolvedSectors.map(({ label, includes, containsNatural, bold, i }) => ({
     sector:        label,
     // Sub-sector list for aggregate bars; the tooltip renders it when present.
     includes,
     containsNatural: !!containsNatural,
+    bold:            !!bold,
     value:         convert(data.values[i]),
     errorRange:    showUncertainty && data.mins[i] != null
       ? [convert(data.mins[i]), convert(data.maxs[i])]
@@ -148,6 +150,17 @@ function SeriesLegend({ accent, showSeries = true, showNaturalBand = false }) {
         </span>
       )}
     </div>
+  );
+}
+
+// Y-axis tick that renders a row's label bold when its chart row says so
+// (the total bars). Otherwise identical to Recharts' default category tick.
+function SectorTick({ payload, chartData, ...props }) {
+  const bold = chartData.some(r => r.sector === payload.value && r.bold);
+  return (
+    <Text {...props} textAnchor="end" verticalAnchor="middle" fontWeight={bold ? 700 : 400}>
+      {payload.value}
+    </Text>
   );
 }
 
@@ -326,7 +339,9 @@ function SectorBarChartBody({
         <YAxis
           type="category"
           dataKey="sector"
-          tick={{ fill: '#64748b', fontSize: 14 }}
+          tick={props => (
+            <SectorTick {...props} chartData={chartData} fill="#64748b" fontSize={14} />
+          )}
           axisLine={false}
           tickLine={false}
           width={labelWidth}

@@ -56,6 +56,15 @@ const SECTORS = [
     grid: ['Coal', 'Landfills', 'Livestock', 'OG', 'OtherAnth', 'Rice', 'Wastewater', 'Reservoirs'],
     includes: ['livestock', 'oil & gas', 'coal', 'rice', 'waste', 'reservoirs',
                'other anthropogenic'] },
+  // No natural-total column exists in the CSV, so this sums the four natural
+  // components. Like `Natural` below, its error bounds are the components'
+  // bounds summed — a worst-case (slightly too wide) range, since we don't
+  // have the ensemble members to recompute it properly. `chartOnly` keeps it
+  // out of the map's Sector dropdown; it exists for the Sector Breakdown bar.
+  { key: 'TotalNatural', label: 'Total natural',      csv: ['Wetlands', 'BiomassBurn', 'Termites', 'Seeps'],
+    group: 'total', chartOnly: true,
+    grid: ['Wetlands', 'BiomassBurn', 'Termites', 'Seeps'],
+    includes: ['wetlands', 'biomass burning', 'termites', 'seeps'] },
   { key: 'Livestock',   label: 'Livestock',           csv: 'Livestock',                    group: 'anthro'  },
   { key: 'OilAndGas',   label: 'Oil & gas',           csv: 'Oil-Gas',     grid: 'OG',      group: 'anthro'  },
   { key: 'Coal',        label: 'Coal',                csv: 'Coal',                         group: 'anthro'  },
@@ -77,7 +86,9 @@ const SECTORS = [
 ];
 
 const SECTOR_KEYS = SECTORS.map(s => s.key);
-const SECTOR_OPTIONS = SECTORS.map(({ key, label }) => ({ value: key, label }));
+const SECTOR_OPTIONS = SECTORS
+  .filter(s => !s.chartOnly)
+  .map(({ key, label }) => ({ value: key, label }));
 
 // ─── TEMPORARY (added 2026-09-14) ────────────────────────────────────────────
 // Hides the natural-source bars — Wetlands, Biomass burning, Other Natural —
@@ -98,14 +109,20 @@ const SECTOR_OPTIONS = SECTORS.map(({ key, label }) => ({ value: key, label }));
 //TODO: take this out entirely
 const ANTHRO_ONLY_BARS = false;
 
+// The chart shows 'Total natural' alongside 'Total anthropogenic' rather
+// than 'Total (all sources)', which stays in the map's Sector dropdown only.
+// containsNatural drives the chart's shaded "contains natural sources" band;
+// bold marks the two total bars' axis labels.
+const containsNatural = s => s.group === 'natural' || s.key === 'TotalNatural';
 const BAR_SECTORS = SECTORS
-  .filter(s => !ANTHRO_ONLY_BARS || s.group !== 'natural')
-  // containsNatural drives the Sector Breakdown chart's shaded background
-  // band: the natural sectors themselves, plus 'Total (all sources)', the
-  // only aggregate that sums natural sources in.
-  .map(({ key, label, includes, group }) => ({
-    key, label, includes,
-    containsNatural: group === 'natural' || key === 'Total',
+  .filter(s => s.key !== 'Total')
+  .filter(s => !ANTHRO_ONLY_BARS || !containsNatural(s))
+  .map(s => ({
+    key:             s.key,
+    label:           s.label,
+    includes:        s.includes,
+    containsNatural: containsNatural(s),
+    bold:            s.group === 'total',
   }));
 
 // 12 bars x 2 series needs more vertical room than the 8-sector CONUS chart
@@ -347,7 +364,7 @@ registerDataset({
     barSectors:     BAR_SECTORS,
     barChartHeight: BAR_CHART_HEIGHT,
     // Wider tick labels than the CONUS chart this defaults to: 'Other
-    // anthropogenic' and 'Total (all sources)' both need the room.
+    // anthropogenic' and 'Total anthropogenic' both need the room.
     barLabelWidth:  150,
     colorScale: {
       stops: [
