@@ -45,7 +45,7 @@ export function Legend() {
   // permian-weekly (period grids) is excluded — it keeps its own per-variable domain.
   if (baseData?.manifest) {
     if (activeDataset.gridType === 'period') {
-      const global = getPeriodGlobalDomain(baseData.manifest, controls.satellite, controls.sector);
+      const global = getPeriodGlobalDomain(baseData.manifest, controls.sector);
       return { min: global.min, max: global.max * scaleMax };
     }
     const global = getGlobalDomain(baseData.manifest, pinnedGridSector ?? controls.sector);
@@ -69,7 +69,7 @@ export function Legend() {
 
   return null;
 }, [
-  isGrid, baseData, activeDataset.gridType, controls.sector, controls.satellite,
+  isGrid, baseData, activeDataset.gridType, controls.sector,
   controls.maxEmission, controls.colorScaleMax, jsonGridDomain, display.colorScale, pinnedGridMax,
 ]);
 

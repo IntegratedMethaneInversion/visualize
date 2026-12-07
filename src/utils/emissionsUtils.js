@@ -173,16 +173,26 @@ export function buildLineData(baseData, { mode, sectorKey, satellite, selectedSt
     maxs: years.map(y => { const r = getRow(y); return r ? parseNumber(r[maxCol(sectorKey)]) : null; }),
   };
 }
-// Compute min/max of state values for the current year/satellite
+// Estimates that share one color scale. Posterior and prior are pooled so the
+// colorbar stays fixed when toggling between them and the two maps can be
+// compared directly; any other source (e.g. CO2 satellites) scales on its own.
+export function domainSatellites(satellite) {
+  return ['posterior', 'prior', 'ratio'].includes(satellite)
+    ? ['posterior', 'prior']
+    : [satellite];
+}
+
+// Compute min/max of state values for the current year, pooled over
+// domainSatellites(satellite).
 // Used by both MapView (choropleth coloring) and Legend (tick labels)
 export function computeChoroplethDomain(baseData, year, satellite, sector) {
   if (!baseData?.byYear?.[year]) return { min: 0, max: 10 };
 
   // Use centralCol so sector selection is respected
   // mode is always 'state' here — we are coloring individual states
-  const col    = centralCol(sector, 'state', satellite);
+  const cols   = domainSatellites(satellite).map(s => centralCol(sector, 'state', s));
   const values = Object.values(baseData.byYear[year])
-    .map(row => parseNumber(row[col]))
+    .flatMap(row => cols.map(col => parseNumber(row[col])))
     .filter(v => v != null && Number.isFinite(v));
 
   if (!values.length) return { min: 0, max: 10 };

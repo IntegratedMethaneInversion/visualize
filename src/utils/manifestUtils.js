@@ -64,14 +64,17 @@ export function getPeriodManifestEntry(manifest, dataset, variable, periodKey) {
   return manifest.data?.[dataset]?.[variable]?.[String(periodKey)] ?? null;
 }
 
-export function getPeriodGlobalDomain(manifest, dataset, variable) {
-  const entries = manifest?.data?.[dataset]?.[variable];
-  if (!entries) return { min: 0, max: 1 };
-
+// Max over every period of BOTH datasets (posterior and prior), so the
+// colorbar stays fixed when switching Data Source and the two can be compared.
+export function getPeriodGlobalDomain(manifest, variable) {
   let gMax = -Infinity;
-  for (const entry of Object.values(entries)) {
-    const mx = Number(entry?.max);
-    if (Number.isFinite(mx)) gMax = Math.max(gMax, mx);
+  for (const dataset of ['posterior', 'prior']) {
+    const entries = manifest?.data?.[dataset]?.[variable];
+    if (!entries) continue;
+    for (const entry of Object.values(entries)) {
+      const mx = Number(entry?.max);
+      if (Number.isFinite(mx)) gMax = Math.max(gMax, mx);
+    }
   }
 
   return { min: 0, max: Number.isFinite(gMax) ? gMax : 1 };

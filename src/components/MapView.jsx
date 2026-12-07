@@ -28,6 +28,7 @@ import {
 } from '../utils/manifestUtils';
 import {
   computeChoroplethDomain,
+  domainSatellites,
   centralCol,
   parseNumber,
   hasUncertainty,
@@ -853,9 +854,11 @@ function domainMaxFor(features, propertyKeys) {
 // anything but 'prior' as posterior), so the emissions domain reported to the
 // legend stays meaningful when switching back.
 function countryGridStyleState(features, cellVariables, { sector, satellite, colorScaleMax }, pinnedSector) {
-  const rawDomainMax = domainMaxFor(
-    features, emissionsPropertyKeys(cellVariables, pinnedSector ?? sector, satellite),
-  );
+  // Pooled over posterior and prior (see domainSatellites) so the colorbar
+  // doesn't shift when switching Data Source.
+  const rawDomainMax = Math.max(...domainSatellites(satellite).map(s => domainMaxFor(
+    features, emissionsPropertyKeys(cellVariables, pinnedSector ?? sector, s),
+  )));
   return {
     propertyKeys: emissionsPropertyKeys(cellVariables, sector, satellite),
     priorKeys:    emissionsPropertyKeys(cellVariables, sector, 'prior'),
@@ -1434,7 +1437,7 @@ export function MapView() {
     const pinnedGridSector = display.colorScale?.pinnedGridSector;
     if (baseData?.manifest) {
       if (isPeriodGrid) {
-        const g = getPeriodGlobalDomain(baseData.manifest, controls.satellite, controls.sector);
+        const g = getPeriodGlobalDomain(baseData.manifest, controls.sector);
         return { min: 0, max: g.max * scaleMax };
       }
       const g = getGlobalDomain(baseData.manifest, pinnedGridSector ?? controls.sector);
@@ -1452,7 +1455,7 @@ export function MapView() {
     }
     return { min: 0, max: 1 };
   }, [
-    controls.viewMode, baseData?.manifest, controls.sector, isPeriodGrid, controls.satellite,
+    controls.viewMode, baseData?.manifest, controls.sector, isPeriodGrid,
     controls.maxEmission, controls.colorScaleMax, jsonGridDomain, display.colorScale, pinnedGridMax,
   ]);
 
