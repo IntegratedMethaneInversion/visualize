@@ -8,8 +8,8 @@ import { parseDisplayUnit, convertMass, formatDisplayUnit } from '../utils/units
 // nativeUnits overrides which unit string is resolved, for callers whose
 // values aren't in display.units — the Legend, whose grid branch reads
 // display.legendUnits instead. The same fall-through then does the right
-// thing per dataset without the caller testing anything: ch4-global's
-// legendUnits is 'Tg/yr' (a mass, so it tracks the selector), while
+// thing per dataset without the caller testing anything: ch4-global's and
+// CONUS's legendUnits are 'Tg/yr' (a mass, so it tracks the selector), while
 // Colombia's 'kg km⁻² h⁻¹' and permian-weekly's 'kg h⁻¹' are flux
 // densities the mass selector can't rescale, and pass through as-is.
 export function useDisplayUnit(nativeUnits) {

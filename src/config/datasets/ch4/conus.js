@@ -106,7 +106,9 @@ registerDataset({
   display: {
     units:            'Tg/yr',
     legendTitle:      'CH₄ Emissions',
-    legendUnits:      'kg km⁻² h⁻¹',
+    // Grid tifs are per-cell Tg/yr (public/data/ch4_conus/convert_tifs_to_tg_per_yr.py),
+    // so the grid legend and hover follow the mass-unit selector.
+    legendUnits:      'Tg/yr',
     defaultPlaceLabel: 'National', // shown in chart headers when no state is selected
     totalsLabels: { bottomUp: 'Bottom-up', posterior: 'IMI Best Estimate' }, // column headers on the DataTotals table
     // Manually curated order + labels for the Sector Breakdown bar chart

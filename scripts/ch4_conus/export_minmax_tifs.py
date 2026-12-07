@@ -1,26 +1,28 @@
 """
-Convert the per-year posterior ensemble min/max NetCDF files in this folder
-(each one holding all sectors as separate variables, like prior_<year>.nc)
-into per-sector-year GeoTIFFs under ../uncertainty/min/ and ../uncertainty/max/,
-mirroring the naming used in ../tif/. Then patch ../manifest.json so each
-posterior year entry points at its min/max GeoTIFF.
+Convert the per-year posterior ensemble min/max NetCDF files in
+data-raw/ch4_conus/posterior_minmax/ (each one holding all sectors as separate
+variables, like prior_<year>.nc) into per-sector-year GeoTIFFs under
+public/data/ch4_conus/uncertainty/{min,max}/, mirroring the naming used in
+public/data/ch4_conus/tif/. Then patch public/data/ch4_conus/manifest.json so
+each posterior year entry points at its min/max GeoTIFF.
 
-Georeferencing is copied directly from the existing ../tif/<var>_<year>.tif
-for the same sector+year, rather than derived from the min/max nc files'
-own Latitude/Longitude coordinates -- those coordinates imply a slightly
-different origin and pixel size than the already-published central tifs
-(same row/col counts, but not the same grid), which would silently
-misalign every pixel lookup between the two.
+Georeferencing is copied directly from the existing tif/<var>_<year>.tif for
+the same sector+year, so the two always align pixel-for-pixel. (The central
+tifs were originally georeferenced with cell centres as edges; that is
+corrected by fix_tif_georeference.py, after which they match the nc files'
+own lat/lon grid.)
 
-This sandbox does not have xarray/rasterio installed -- run this wherever
-those (plus netCDF4) are available, e.g.:
+Output is in the nc's raw kg m⁻² s⁻¹. The published tifs are per-cell Tg/yr,
+so run convert_tifs_to_tg_per_yr.py afterwards (it skips files already
+converted). See README.md in this folder for the full pipeline order.
 
-    pip install xarray rasterio netCDF4
-    python export_minmax_tifs.py
+Needs xarray, rasterio and netCDF4. Run from anywhere:
 
-Run from this directory (posterior_minmax/). There is intentionally no
-"_prior" handling: GHGI-prior has no ensemble, so no min/max tif exists for
-it, and the frontend hover just shows the central value in that case.
+    python scripts/ch4_conus/export_minmax_tifs.py
+
+There is intentionally no "_prior" handling: GHGI-prior has no ensemble, so
+no min/max tif exists for it, and the frontend hover just shows the central
+value in that case.
 """
 
 import json
@@ -29,8 +31,9 @@ from pathlib import Path
 import rasterio
 import xarray as xr
 
-HERE          = Path(__file__).resolve().parent
-CH4_CONUS_DIR = HERE.parent
+REPO_ROOT     = Path(__file__).resolve().parents[2]
+CH4_CONUS_DIR = REPO_ROOT / "public" / "data" / "ch4_conus"
+MINMAX_NC_DIR = REPO_ROOT / "data-raw" / "ch4_conus" / "posterior_minmax"
 MANIFEST_PATH = CH4_CONUS_DIR / "manifest.json"
 REF_TIF_DIR   = CH4_CONUS_DIR / "tif"
 MIN_TIF_DIR   = CH4_CONUS_DIR / "uncertainty" / "min"
@@ -106,8 +109,8 @@ def main():
     written = {}  # var -> year -> {"minTif": ..., "maxTif": ...}
 
     for year in YEARS:
-        min_path = HERE / f"posterior_ens_min_{year}.nc"
-        max_path = HERE / f"posterior_ens_max_{year}.nc"
+        min_path = MINMAX_NC_DIR / f"posterior_ens_min_{year}.nc"
+        max_path = MINMAX_NC_DIR / f"posterior_ens_max_{year}.nc"
         if not min_path.exists() or not max_path.exists():
             print(f"[skip] {year}: missing min/max nc file")
             continue

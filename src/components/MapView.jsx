@@ -316,28 +316,28 @@ function ReadinessFlag({ loading, error, gridLoading }) {
 
 // ─── GridHoverLayer (TIF mode) ────────────────────────────────────────────────
 
-// Ensemble min/max TIFs are produced in kg/m²/s; the rest of the app works in
-// kg/km²/hr, so convert on read (1 km² = 1000² m², 1 hr = 3600 s).
-const KG_M2_S_TO_KG_KM2_HR = (1000 ** 2) * 60 * 60;
-
-// The raw-raster hover tooltips print flux densities rather than unit-selected
-// masses, so their range bounds match the central value's fixed 3 decimals
-// instead of going through formatMassValue.
+// When a raster's units aren't a mass the selector can rescale (permian-
+// weekly's kg h⁻¹, Colombia's kg km⁻² h⁻¹, most uploads), hover tooltips print
+// the raw flux with a fixed 3 decimals instead of going through formatMassValue.
 const FLUX_FORMAT = v => v.toFixed(3);
 
-function GridHoverLayer({ georaster, minGeoraster, maxGeoraster, units }) {
+// CONUS rasters (central and ensemble min/max) are per-cell Tg/yr -- see
+// public/data/ch4_conus/convert_tifs_to_tg_per_yr.py -- so they track the
+// mass-unit selector like ch4-global's grid; other rasters' units pass
+// through unconverted (see useDisplayUnit).
+function GridHoverLayer({ georaster, minGeoraster, maxGeoraster, units: nativeUnits }) {
   const map = useMap();
   const [hover, setHover] = useState(null);
+  const { supported, label: units, convert } = useDisplayUnit(nativeUnits);
+  const format = supported ? v => formatMassValue(convert(v)) : FLUX_FORMAT;
 
   useMapEvents({
     mousemove(e) {
       if (!georaster) { setHover(null); return; }
       const val = getValueAtLatLng(georaster, e.latlng.lat, e.latlng.lng);
       if (val == null) { setHover(null); return; }
-      const rawMin = minGeoraster ? getValueAtLatLng(minGeoraster, e.latlng.lat, e.latlng.lng, { allowZero: true }) : null;
-      const rawMax = maxGeoraster ? getValueAtLatLng(maxGeoraster, e.latlng.lat, e.latlng.lng, { allowZero: true }) : null;
-      const min = rawMin != null ? rawMin * KG_M2_S_TO_KG_KM2_HR : null;
-      const max = rawMax != null ? rawMax * KG_M2_S_TO_KG_KM2_HR : null;
+      const min = minGeoraster ? getValueAtLatLng(minGeoraster, e.latlng.lat, e.latlng.lng, { allowZero: true }) : null;
+      const max = maxGeoraster ? getValueAtLatLng(maxGeoraster, e.latlng.lat, e.latlng.lng, { allowZero: true }) : null;
       setHover({ point: e.containerPoint, value: val, min, max });
     },
     mouseout()  { setHover(null); },
@@ -350,14 +350,14 @@ function GridHoverLayer({ georaster, minGeoraster, maxGeoraster, units }) {
   // unavailable (e.g. GHGI-prior, or this cell has no ensemble coverage)
   // formatRange returns null and the tooltip falls back to the central
   // value alone.
-  const range = formatRange(hover.min, hover.max, FLUX_FORMAT);
+  const range = formatRange(hover.min, hover.max, format);
 
   return createPortal(
     <div
       className="grid-hover-tooltip"
       style={{ left: hover.point.x + 14, top: hover.point.y }}
     >
-      {hover.value.toFixed(3)}
+      {format(hover.value)}
       {range && <span className="grid-hover-range"> {range}</span>}
       {units && <span className="grid-hover-units"> {units}</span>}
     </div>,
