@@ -15,8 +15,11 @@ src/config/datasets/ch4/globalYears.json   { "years": [...] } — the list of ye
 One row per country (`countries` column), with
 `<Col>_prior`, `<Col>_post`, `<Col>_post_min`, `<Col>_post_max` for each `Col` in
 `Livestock, Waste, Oil-Gas, Rice, Coal, Reservoirs, Other, BiomassBurn, Wetlands, Termites, Seeps, AnthroTotal, Total`,
-plus `sensitivity` (unused by the site; blank for 2024). Units are Tg/yr.
-`_post_min` / `_post_max` are **+/- deltas** from `_post`, not absolute bounds.
+plus `sensitivity` (shown under the totals table when a country is selected; blank where no value is
+available). Units are Tg/yr.
+`_post` is the **ensemble mean** of the posterior; `_post_min` / `_post_max` are **+/- deltas** from that mean
+to the ensemble minimum and maximum, not absolute bounds. `_prior` is the bottom-up estimate (the same in
+every ensemble member).
 
 ## `<year>/grid/<Country>.json.gz`
 
@@ -30,7 +33,7 @@ with spaces replaced by `_`. Format `ch4-global-country-grid/1`:
   "units": "Tg/yr per grid cell (already integrated over the cell area)",
   "grid": { "nlon": 1152, "lat_res": 0.25, "lon_res": 0.3125, "lat_origin": -90.0, "lon_origin": -180.0 },
   "cells": [523017, 523018, ...],   // cell id = row * nlon + col, sorted
-  "post":  { "Livestock": [...], "OG": [...], ..., "Total": [...] },  // central estimate, aligned with cells
+  "post":  { "Livestock": [...], "OG": [...], ..., "Total": [...] },  // ensemble mean, aligned with cells
   "prior": { ... },                 // bottom-up
   "min":   { ... },                 // ensemble minimum of the posterior — absolute, not a delta; may contain null
   "max":   { ... }                  // ensemble maximum of the posterior — absolute; may contain null
@@ -50,25 +53,41 @@ with spaces replaced by `_`. Format `ch4-global-country-grid/1`:
 The site fetches these as opaque `.gz` bytes and decompresses them in the browser (GitHub Pages serves them
 without `Content-Encoding`; Vite's dev server sends `Content-Encoding: gzip` and the browser decodes them itself).
 
-## Adding a year
-
-> TODO: `scripts/build_ch4_global.py` is not in the repo yet — add it before following these steps.
+## Adding or rebuilding a year
 
 ```bash
-python3 scripts/build_ch4_global.py from-nc <ensemble_results_YYYY.nc> --year YYYY
+python3 scripts/build_ch4_global.py from-nc <results.nc> --year YYYY \
+    --sensitivity-csv <YYYY_sensitivities_countries.csv>
 # writes public/data/ch4_global/YYYY/ and adds YYYY to src/config/datasets/ch4/globalYears.json
 ```
 
+- Works with single-year files and multi-year files that have a `time` dimension (the slice whose year matches
+  `--year` is used; `--time-index N` overrides).
+- The central value is the ensemble mean (`--central member0` uses ensemble member 0 instead). Ranges are the
+  min/max over all members; `--reduced-members "COUNTRY:N" ...` restricts named countries to their first N
+  members (not used for the current data).
+- `--sensitivity-csv` takes a CSV with a `country`/`countries` column (short map names such as
+  `Dominican Rep.` or the names used in `countries.csv`) and a `sensitivity` or `A` column. Without it the
+  column is blank.
 - For a NetCDF in kg m⁻² s⁻¹, add `--flux-units --area-file <global_025x03125_grid.nc>`.
-- `--reduced-members` (on by default) uses only the first 3 ensemble members for the United States, Mexico and
-  Canada ranges, as was done for 2024.
 - Requires Python ≥ 3.9 with `numpy`, `netCDF4` and `shapely` ≥ 2.
 
 The site picks up the new year from `globalYears.json` and defaults to the latest.
 
-## Known differences between years
+## Current data
 
-- 2024 ranges for the United States, Mexico and Canada use only the first 3 ensemble members (2023 used all 7).
-- 2024 `sensitivity` is blank.
-- 2023 values were repacked from the previously published files rather than recomputed: central values are
-  bit-identical; ensemble min/max were converted from Gg to Tg.
+All three years were built from `results_2023-2025.nc` (6 ensemble members per year), using the ensemble mean
+and min/max over all 6 members for every country:
+
+```bash
+for y in 2023 2024 2025; do
+  python3 scripts/build_ch4_global.py from-nc results_2023-2025.nc --year $y [--sensitivity-csv ...]
+done
+```
+
+- `sensitivity`: 2023 and 2024 carried over from the earlier tables (Fiji has none); 2025 is blank until
+  values are available.
+- 2023 here is **not** the version published in East et al. (2025) — it comes from the updated inversion
+  (revised lognormal ensemble members) and uses the ensemble mean. The previously published 2023 data
+  (central estimate = ensemble member `lognormal_2.0`, ranges over all 7 members) is archived, unchanged, in
+  `archive/ch4_global/2023_East_et_al_2025/` at the repo root, outside `public/` so it is not deployed.
