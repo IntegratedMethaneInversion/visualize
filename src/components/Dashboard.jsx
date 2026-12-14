@@ -76,18 +76,20 @@ export function Dashboard() {
             <p className="family-description">{activeFamily.description}</p>
           )}
 
-          <div className="sidebar-selectors">
-            {/* Only one dataset in this family (e.g. uploads) — nothing to switch between */}
-            {datasetsInActiveFamily.length > 1 && <DatasetSelector />}
-            <SectorSelector />
-            <YearSelector />
-          </div>
+          
 
           {/* Dataset title + description */}
           <div className="dataset-info">
             <h2>{datasetTitle}</h2>
             <p>{renderDescription(activeDataset.description, activeDataset.citation)}</p>
             <p className="dataset-author">Corresponding author: {activeDataset.authorEmail}</p>
+          </div>
+
+          <div className="sidebar-selectors">
+            {/* Only one dataset in this family (e.g. uploads) — nothing to switch between */}
+            {datasetsInActiveFamily.length > 1 && <DatasetSelector />}
+            <SectorSelector />
+            <YearSelector />
           </div>
 
           {/* ── Emissions totals summary ──────────────────────────────── */}
