@@ -76,7 +76,8 @@ export function Dashboard() {
             <p className="family-description">{activeFamily.description}</p>
           )}
 
-          
+          {/* Only one dataset in this family (e.g. uploads) — nothing to switch between */}
+          {datasetsInActiveFamily.length > 1 && <DatasetSelector />}
 
           {/* Dataset title + description */}
           <div className="dataset-info">
@@ -86,8 +87,6 @@ export function Dashboard() {
           </div>
 
           <div className="sidebar-selectors">
-            {/* Only one dataset in this family (e.g. uploads) — nothing to switch between */}
-            {datasetsInActiveFamily.length > 1 && <DatasetSelector />}
             <SectorSelector />
             <YearSelector />
           </div>
