@@ -197,7 +197,8 @@ export function DataTotals() {
   // Sensitivity line under the table — only ch4-global's dataLoader provides
   // sensitivityByYear, and only per country, so it's hidden at world level.
   const showSensitivity = isState && !!baseData.sensitivityByYear;
-  const sensitivity     = baseData.sensitivityByYear?.[year]?.[selectedState] ?? null;
+  const rawSensitivity  = baseData.sensitivityByYear?.[year]?.[selectedState];
+  const sensitivity     = rawSensitivity != null ? rawSensitivity * 100 : null;
   const sensitivityInfo = activeDataset.display.sensitivityInfo;
 
   // Helper: render a number cell — accented if populated, dimmed if not.
@@ -237,7 +238,7 @@ export function DataTotals() {
         <div className="dtc-sensitivity">
           Sensitivity:{' '}
           <span className={sensitivity != null ? 'dtc-accent' : 'dtc-dim'}>
-            {sensitivity != null ? sensitivity.toFixed(2) : '—'}
+            {sensitivity != null ? `${sensitivity.toFixed(2)}%` : '—'}
           </span>
           {sensitivityInfo && (
             <span className="dtc-info">

@@ -351,10 +351,10 @@ registerDataset({
     // DataTotals table (selected country only).
     // TODO(user): replace with the real explanation
     sensitivityInfo: 'Sensitivity \
-    ranges from 0 to 1 and measures the fraction of information coming \
+    is a percentage measuring the fraction of information coming \
     from the satellite observations vs the bottom-up estimate. \
-    A sensitivity of 0 means that the IMI defaults \
-    to the bottom-up data. A sensitivity of 1 means that the IMI output \
+    A sensitivity of 0% means that the IMI defaults \
+    to the bottom-up data. A sensitivity of 100% means that the IMI output \
     is fully defined by the satellite observations.',
     
     // Order, labels and sub-sector lists for the Sector Breakdown bar chart,
